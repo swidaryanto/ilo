@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { formatDate, isJournalDate, parseLocalDate } from "./date.ts";
+import {
+  formatDate,
+  formatDateDisplay,
+  formatDateShortDisplay,
+  formatHour,
+  isJournalDate,
+  parseLocalDate,
+} from "./date.ts";
 import { calculateCurrentStreak } from "./streak.ts";
 
 describe("formatDate", () => {
@@ -26,6 +33,26 @@ describe("parseLocalDate", () => {
     assert.equal(parsed.getMonth(), 11);
     assert.equal(parsed.getDate(), 20);
     assert.equal(formatDate(parsed), "2026-12-20");
+  });
+});
+
+describe("formatDateDisplay", () => {
+  test("formats a journal date as a long local weekday string", () => {
+    assert.equal(formatDateDisplay("2026-12-20"), "Sunday, December 20, 2026");
+  });
+});
+
+describe("formatDateShortDisplay", () => {
+  test("formats a journal date as a short local weekday string", () => {
+    assert.equal(formatDateShortDisplay("2026-12-20"), "Sun, Dec 20");
+  });
+});
+
+describe("formatHour", () => {
+  test("pads hours as HH:00 labels", () => {
+    assert.equal(formatHour(0), "00:00");
+    assert.equal(formatHour(9), "09:00");
+    assert.equal(formatHour(23), "23:00");
   });
 });
 
