@@ -107,4 +107,38 @@ describe("calculateCurrentStreak", () => {
   test("returns 0 for an empty history", () => {
     assert.equal(calculateCurrentStreak([], "2026-12-20"), 0);
   });
+
+  test("counts a streak from unsorted dates", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-12-20", "2026-12-18", "2026-12-19"],
+        "2026-12-20"
+      ),
+      3
+    );
+  });
+
+  test("does not inflate a streak when dates are duplicated", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-12-19", "2026-12-20", "2026-12-20"],
+        "2026-12-20"
+      ),
+      2
+    );
+  });
+
+  test("counts a streak across a month boundary", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-01-30", "2026-01-31", "2026-02-01"],
+        "2026-02-01"
+      ),
+      3
+    );
+  });
+
+  test("returns 1 when only today has an entry", () => {
+    assert.equal(calculateCurrentStreak(["2026-12-20"], "2026-12-20"), 1);
+  });
 });
