@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { isJournalHour, isMood, parseJournalEntryInput } from "./validation.ts";
+import {
+  isJournalHour,
+  isMood,
+  parseJournalEntryInput,
+  parseTrashAddInput,
+  parseTrashDeleteInput,
+} from "./validation.ts";
 
 describe("isJournalHour", () => {
   test("accepts integer hours from 0 through 23", () => {
@@ -94,5 +100,84 @@ describe("parseJournalEntryInput", () => {
       null
     );
     assert.equal(parseJournalEntryInput(null, "2026-12-20"), null);
+  });
+});
+
+describe("parseTrashAddInput", () => {
+  const day = {
+    date: "2026-12-20",
+    entries: [
+      {
+        id: "2026-12-20-9",
+        date: "2026-12-20",
+        hour: 9,
+        content: "Morning note",
+        createdAt: "2026-12-20T16:00:00.000Z",
+        updatedAt: "2026-12-20T16:00:00.000Z",
+      },
+    ],
+  };
+
+  test("accepts a trash add payload with a real journal date", () => {
+    assert.deepEqual(parseTrashAddInput({ action: "add", day }), {
+      action: "add",
+      day: {
+        date: "2026-12-20",
+        entries: [
+          {
+            id: "2026-12-20-9",
+            date: "2026-12-20",
+            hour: 9,
+            content: "Morning note",
+            mood: undefined,
+            createdAt: "2026-12-20T16:00:00.000Z",
+            updatedAt: "2026-12-20T16:00:00.000Z",
+          },
+        ],
+      },
+    });
+  });
+
+  test("rejects impossible dates and malformed trash days", () => {
+    assert.equal(
+      parseTrashAddInput({
+        action: "add",
+        day: { ...day, date: "2026-02-31" },
+      }),
+      null
+    );
+    assert.equal(parseTrashAddInput({ action: "add" }), null);
+    assert.equal(parseTrashAddInput({ action: "restore", day }), null);
+  });
+});
+
+describe("parseTrashDeleteInput", () => {
+  test("accepts empty trash and dated restore or delete actions", () => {
+    assert.deepEqual(parseTrashDeleteInput({ action: "emptyTrash" }), {
+      action: "emptyTrash",
+    });
+    assert.deepEqual(
+      parseTrashDeleteInput({ action: "restore", date: "2026-12-20" }),
+      { action: "restore", date: "2026-12-20" }
+    );
+    assert.deepEqual(
+      parseTrashDeleteInput({
+        action: "permanentDelete",
+        date: "2026-12-20",
+      }),
+      { action: "permanentDelete", date: "2026-12-20" }
+    );
+  });
+
+  test("rejects missing or impossible dates", () => {
+    assert.equal(parseTrashDeleteInput({ action: "restore" }), null);
+    assert.equal(
+      parseTrashDeleteInput({ action: "permanentDelete", date: "2026-02-31" }),
+      null
+    );
+    assert.equal(
+      parseTrashDeleteInput({ action: "add", date: "2026-12-20" }),
+      null
+    );
   });
 });

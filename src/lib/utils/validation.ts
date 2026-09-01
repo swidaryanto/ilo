@@ -1,4 +1,6 @@
-import type { Mood } from "../types/journal.ts";
+import type { JournalDay, JournalEntry, Mood } from "../types/journal.ts";
+
+import { isJournalDate } from "./date.ts";
 
 export type JournalEntryInput = {
   id: string;
@@ -89,4 +91,87 @@ export function parseJournalEntryInput(
     mood: isMood(mood) ? mood : undefined,
     updatedAt: parsedUpdatedAt,
   };
+}
+
+export type TrashAddInput = {
+  action: "add";
+  day: JournalDay;
+};
+
+export type TrashDeleteInput =
+  | { action: "emptyTrash" }
+  | { action: "restore" | "permanentDelete"; date: string };
+
+function parseJournalDay(value: unknown): JournalDay | null {
+  if (!isRecord(value) || typeof value.date !== "string") {
+    return null;
+  }
+
+  if (!isJournalDate(value.date) || !Array.isArray(value.entries)) {
+    return null;
+  }
+
+  const entries: JournalEntry[] = [];
+  for (const item of value.entries) {
+    const parsed = parseJournalEntryInput(item, value.date);
+    if (
+      !parsed ||
+      !isRecord(item) ||
+      typeof item.createdAt !== "string" ||
+      typeof parsed.updatedAt !== "string"
+    ) {
+      return null;
+    }
+
+    entries.push({
+      id: parsed.id,
+      date: value.date,
+      hour: parsed.hour,
+      content: parsed.content,
+      mood: parsed.mood,
+      createdAt: item.createdAt,
+      updatedAt: parsed.updatedAt,
+    });
+  }
+
+  return { date: value.date, entries };
+}
+
+/**
+ * Parse a trash add payload and reject impossible dates or malformed entries.
+ */
+export function parseTrashAddInput(value: unknown): TrashAddInput | null {
+  if (!isRecord(value) || value.action !== "add") {
+    return null;
+  }
+
+  const day = parseJournalDay(value.day);
+  if (!day) {
+    return null;
+  }
+
+  return { action: "add", day };
+}
+
+/**
+ * Parse a trash delete payload. Restore and permanent delete require a real date.
+ */
+export function parseTrashDeleteInput(value: unknown): TrashDeleteInput | null {
+  if (!isRecord(value) || typeof value.action !== "string") {
+    return null;
+  }
+
+  if (value.action === "emptyTrash") {
+    return { action: "emptyTrash" };
+  }
+
+  if (value.action !== "restore" && value.action !== "permanentDelete") {
+    return null;
+  }
+
+  if (typeof value.date !== "string" || !isJournalDate(value.date)) {
+    return null;
+  }
+
+  return { action: value.action, date: value.date };
 }
