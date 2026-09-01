@@ -1,18 +1,29 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import type { TrashItem } from "@/lib/storage/trash-storage";
-import type { JournalDay, JournalEntry, Mood } from "@/lib/types/journal";
+import type { JournalEntry, Mood } from "@/lib/types/journal";
 
 import { getRequiredSession } from "@/lib/auth/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { parseMigrateInput } from "@/lib/utils/validation";
 
 export async function POST(req: NextRequest) {
   try {
     const session = await getRequiredSession();
-    const body = (await req.json()) as {
-      days: JournalDay[];
-      trash: TrashItem[];
-    };
+    let payload: unknown;
+    try {
+      payload = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+
+    const body = parseMigrateInput(payload);
+    if (!body) {
+      return NextResponse.json(
+        { error: "Invalid migration payload" },
+        { status: 400 }
+      );
+    }
+
     const db = createServerSupabaseClient();
     const userId = session.user.id;
 

@@ -5,6 +5,7 @@ import {
   isJournalHour,
   isMood,
   parseJournalEntryInput,
+  parseMigrateInput,
   parseTrashAddInput,
   parseTrashDeleteInput,
 } from "./validation.ts";
@@ -177,6 +178,48 @@ describe("parseTrashDeleteInput", () => {
     );
     assert.equal(
       parseTrashDeleteInput({ action: "add", date: "2026-12-20" }),
+      null
+    );
+  });
+});
+
+describe("parseMigrateInput", () => {
+  const day = {
+    date: "2026-12-20",
+    entries: [
+      {
+        id: "2026-12-20-9",
+        date: "2026-12-20",
+        hour: 9,
+        content: "Morning note",
+        createdAt: "2026-12-20T16:00:00.000Z",
+        updatedAt: "2026-12-20T16:00:00.000Z",
+      },
+    ],
+  };
+
+  test("accepts empty collections and well-formed days", () => {
+    assert.deepEqual(parseMigrateInput({ days: [], trash: [] }), {
+      days: [],
+      trash: [],
+    });
+    assert.equal(parseMigrateInput({ days: [day], trash: [] })?.days.length, 1);
+  });
+
+  test("rejects missing arrays and impossible dates", () => {
+    assert.equal(parseMigrateInput({ days: [] }), null);
+    assert.equal(
+      parseMigrateInput({
+        days: [{ ...day, date: "2026-02-31" }],
+        trash: [],
+      }),
+      null
+    );
+    assert.equal(
+      parseMigrateInput({
+        days: [],
+        trash: [{ day, deletedAt: "2026-12-20T16:00:00.000Z" }],
+      }),
       null
     );
   });

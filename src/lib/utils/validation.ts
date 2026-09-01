@@ -175,3 +175,68 @@ export function parseTrashDeleteInput(value: unknown): TrashDeleteInput | null {
 
   return { action: value.action, date: value.date };
 }
+
+export type MigrateTrashItem = {
+  day: JournalDay;
+  deletedAt: string;
+  expiresAt: string;
+};
+
+export type MigrateInput = {
+  days: JournalDay[];
+  trash: MigrateTrashItem[];
+};
+
+function parseMigrateTrashItem(value: unknown): MigrateTrashItem | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const day = parseJournalDay(value.day);
+  if (
+    !day ||
+    typeof value.deletedAt !== "string" ||
+    typeof value.expiresAt !== "string"
+  ) {
+    return null;
+  }
+
+  return {
+    day,
+    deletedAt: value.deletedAt,
+    expiresAt: value.expiresAt,
+  };
+}
+
+/**
+ * Parse a local-to-cloud migration payload and reject malformed days or trash.
+ */
+export function parseMigrateInput(value: unknown): MigrateInput | null {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.days) ||
+    !Array.isArray(value.trash)
+  ) {
+    return null;
+  }
+
+  const days: JournalDay[] = [];
+  for (const day of value.days) {
+    const parsed = parseJournalDay(day);
+    if (!parsed) {
+      return null;
+    }
+    days.push(parsed);
+  }
+
+  const trash: MigrateTrashItem[] = [];
+  for (const item of value.trash) {
+    const parsed = parseMigrateTrashItem(item);
+    if (!parsed) {
+      return null;
+    }
+    trash.push(parsed);
+  }
+
+  return { days, trash };
+}
