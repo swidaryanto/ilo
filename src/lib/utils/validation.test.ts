@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { isJournalHour, isMood } from "./validation.ts";
+import { isJournalHour, isMood, parseJournalEntryInput } from "./validation.ts";
 
 describe("isJournalHour", () => {
   test("accepts integer hours from 0 through 23", () => {
@@ -38,5 +38,61 @@ describe("isMood", () => {
     assert.equal(isMood(null), false);
     assert.equal(isMood(undefined), false);
     assert.equal(isMood(1), false);
+  });
+});
+
+describe("parseJournalEntryInput", () => {
+  test("accepts a well-formed entry for the route date", () => {
+    assert.deepEqual(
+      parseJournalEntryInput(
+        {
+          id: "2026-12-20-9",
+          date: "2026-12-20",
+          hour: 9,
+          content: "Morning note",
+          mood: "calm",
+          updatedAt: "2026-12-20T16:00:00.000Z",
+        },
+        "2026-12-20"
+      ),
+      {
+        id: "2026-12-20-9",
+        hour: 9,
+        content: "Morning note",
+        mood: "calm",
+        updatedAt: "2026-12-20T16:00:00.000Z",
+      }
+    );
+  });
+
+  test("rejects invalid hours, moods, IDs, and content types", () => {
+    const valid = {
+      id: "2026-12-20-9",
+      date: "2026-12-20",
+      hour: 9,
+      content: "Morning note",
+    };
+
+    assert.equal(
+      parseJournalEntryInput({ ...valid, hour: 24 }, "2026-12-20"),
+      null
+    );
+    assert.equal(
+      parseJournalEntryInput({ ...valid, mood: "angry" }, "2026-12-20"),
+      null
+    );
+    assert.equal(
+      parseJournalEntryInput({ ...valid, id: "2026-12-20-10" }, "2026-12-20"),
+      null
+    );
+    assert.equal(
+      parseJournalEntryInput({ ...valid, content: 12 }, "2026-12-20"),
+      null
+    );
+    assert.equal(
+      parseJournalEntryInput({ ...valid, date: "2026-12-21" }, "2026-12-20"),
+      null
+    );
+    assert.equal(parseJournalEntryInput(null, "2026-12-20"), null);
   });
 });
