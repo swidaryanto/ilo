@@ -141,4 +141,18 @@ describe("calculateCurrentStreak", () => {
   test("returns 1 when only today has an entry", () => {
     assert.equal(calculateCurrentStreak(["2026-12-20"], "2026-12-20"), 1);
   });
+
+  test("returns 0 when today is not a real calendar date", () => {
+    assert.equal(calculateCurrentStreak(["2026-03-03"], "2026-02-31"), 0);
+  });
+
+  test("ignores impossible dates in the entry history", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-02-31", "2026-12-19", "2026-12-20"],
+        "2026-12-20"
+      ),
+      2
+    );
+  });
 });
