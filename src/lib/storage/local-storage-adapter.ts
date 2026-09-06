@@ -1,9 +1,10 @@
 import type { JournalEntry, JournalDay } from "@/lib/types/journal";
 
+import { getJournalDateFromStorageKey } from "@/lib/utils/storage-keys";
+
 import type { JournalStorage } from "./journal-storage";
 
 const STORAGE_PREFIX = "journal:";
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Checks if localStorage is available and writable.
@@ -172,8 +173,9 @@ export class LocalStorageAdapter implements JournalStorage {
       const key = localStorage.key(i);
       if (!key?.startsWith(this.storagePrefix)) continue;
 
-      const date = key.slice(this.storagePrefix.length);
-      if (DATE_PATTERN.test(date)) keysToDelete.push(key);
+      if (getJournalDateFromStorageKey(key, this.storagePrefix)) {
+        keysToDelete.push(key);
+      }
     }
 
     for (const key of keysToDelete) localStorage.removeItem(key);
@@ -209,9 +211,7 @@ export class LocalStorageAdapter implements JournalStorage {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && key.startsWith(this.storagePrefix)) {
-        const date = key.slice(this.storagePrefix.length);
-        if (!DATE_PATTERN.test(date)) continue;
+      if (key && getJournalDateFromStorageKey(key, this.storagePrefix)) {
         keys.push(key);
       }
     }
