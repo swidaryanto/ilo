@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 
 import { useStorage } from "@/hooks/use-storage";
 import { formatDate } from "@/lib/utils/date";
+import { calculateCurrentStreak } from "@/lib/utils/streak";
 
 interface StreakData {
   currentStreak: number;
@@ -29,22 +30,10 @@ export function useStreak() {
       const allDays = await storage.getAllDays();
       const today = formatDate(new Date());
 
-      let currentStreak = 0;
-      const sortedDays = allDays
+      const datesWithEntries = allDays
         .filter((day) => day.entries.some((e) => e.content.trim().length > 0))
-        .map((day) => day.date)
-        .sort((a, b) => b.localeCompare(a));
-
-      const checkDate = new Date(today);
-      for (const date of sortedDays) {
-        const expectedDate = formatDate(checkDate);
-        if (date === expectedDate) {
-          currentStreak++;
-          checkDate.setDate(checkDate.getDate() - 1);
-        } else if (date < expectedDate) {
-          break;
-        }
-      }
+        .map((day) => day.date);
+      const currentStreak = calculateCurrentStreak(datesWithEntries, today);
 
       const celebrationData = localStorage.getItem(STORAGE_KEY);
       let hasShownCelebration = false;
