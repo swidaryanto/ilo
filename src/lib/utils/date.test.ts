@@ -4,6 +4,20 @@ import { describe, test } from "node:test";
 import { formatDate, parseLocalDate } from "./date.ts";
 import { calculateCurrentStreak } from "./streak.ts";
 
+describe("formatDate", () => {
+  test("pads month and day in the local calendar date", () => {
+    assert.equal(formatDate(new Date(2026, 0, 5)), "2026-01-05");
+  });
+
+  test("keeps the local calendar day after UTC has rolled over", () => {
+    // 04:30 UTC on Dec 21 is still Dec 20 evening in America/Los_Angeles.
+    const eveningInLosAngeles = new Date("2026-12-21T04:30:00.000Z");
+
+    assert.equal(formatDate(eveningInLosAngeles), "2026-12-20");
+    assert.equal(eveningInLosAngeles.toISOString().slice(0, 10), "2026-12-21");
+  });
+});
+
 describe("parseLocalDate", () => {
   test("keeps a YYYY-MM-DD string on the local calendar day", () => {
     const parsed = parseLocalDate("2026-12-20");
