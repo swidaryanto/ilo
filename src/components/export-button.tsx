@@ -9,7 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useStorage } from "@/hooks/use-storage";
-import { formatDateDisplay } from "@/lib/utils/date";
+import { formatDate, formatDateDisplay } from "@/lib/utils/date";
 
 type ExportFormat = "txt" | "json";
 
@@ -39,7 +39,7 @@ export function ExportButton() {
     }
 
     const exportedAt = new Date();
-    const exportDate = exportedAt.toISOString().split("T")[0];
+    const exportDate = formatDate(exportedAt);
 
     if (format === "json") {
       const content = JSON.stringify(
