@@ -1,6 +1,6 @@
 # Ilo Journal - Development Documentation
 
-**Last Updated:** March 21, 2026  
+**Last Updated:** December 23, 2026  
 **Version:** 0.1.0
 
 ---
@@ -28,7 +28,7 @@
 - Focus on the present moment
 - Mobile-first design
 
-**Live URL:** [Deploy your app]  
+**Live URL:** https://ilo-2heifeh5d-swidaryantos-projects.vercel.app  
 **Repository:** https://github.com/swidaryanto/ilo
 
 ---
@@ -37,14 +37,15 @@
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Framework** | Next.js 16.1.6 (App Router) | React framework |
+| **Framework** | Next.js 16 (App Router) | React framework |
 | **Language** | TypeScript 5.x | Type safety |
 | **Styling** | Tailwind CSS v4 | Utility-first CSS |
 | **UI Components** | Base UI React | Accessible primitives |
 | **Icons** | Tabler Icons | Icon library |
 | **Theme** | next-themes | Dark/light mode |
 | **Date Utils** | date-fns | Date formatting |
-| **Storage** | localStorage (adapter pattern) | Data persistence |
+| **Storage** | localStorage + Supabase (adapter pattern) | Guest and signed-in persistence |
+| **Auth** | NextAuth v5 (Google) | Optional cloud sync |
 | **Linting** | oxlint, oxfmt | Code quality |
 
 ---
@@ -56,7 +57,7 @@
 | Feature | Status | Description |
 |---------|--------|-------------|
 | **Hour-based Journaling** | ✅ Complete | 24-hour layout, one entry per hour |
-| **Auto-save** | ✅ Complete | 500ms debounce on content change |
+| **Auto-save** | ✅ Complete | Saves when an hour loses focus |
 | **Focus Mode** | ✅ Complete | Blur effect on non-active hours |
 | **Keyboard Navigation** | ✅ Complete | Arrow keys to navigate between hours |
 | **Dark/Light Theme** | ✅ Complete | Toggle in header/sidebar |
@@ -106,7 +107,7 @@ ilo/
 │   │   ├── page.tsx             # Journal page (today's hours)
 │   │   └── notes/
 │   │       ├── page.tsx         # Notes list (list/calendar view)
-│   │       └── [date]/          # Individual date view (future)
+│   │       └── [date]/          # Individual date view
 │   ├── components/
 │   │   ├── journal/
 │   │   │   ├── hour-section.tsx # Individual hour component
@@ -128,7 +129,9 @@ ilo/
 │   ├── lib/
 │   │   ├── storage/
 │   │   │   ├── journal-storage.ts    # Storage interface
-│   │   │   └── local-storage-adapter.ts # localStorage implementation
+│   │   │   ├── local-storage-adapter.ts # localStorage implementation
+│   │   │   ├── supabase-adapter.ts   # Supabase implementation
+│   │   │   └── storage-factory.ts    # Adapter selection
 │   │   ├── types/
 │   │   │   └── journal.ts       # TypeScript types
 │   │   └── utils/
@@ -136,14 +139,14 @@ ilo/
 │   │       └── utils.ts         # General utilities (cn)
 │   └── ...
 ├── package.json
-├── tailwind.config.ts
+├── postcss.config.mjs
 └── tsconfig.json
 ```
 
 ### Data Flow
 
 ```
-User Input → useHourNotes (debounce) → useJournal → LocalStorageAdapter → localStorage
+User Input → useHourNotes (save on blur) → useJournal → storage adapter → localStorage or Supabase
                 ↓                           ↓
           Toast Notification        State Update
 ```
@@ -171,12 +174,15 @@ interface JournalDay {
 
 **1. Adapter Pattern for Storage**
 ```typescript
-// Easy to swap localStorage for database later
+// Guest users use localStorage; signed-in users use Supabase
 interface JournalStorage {
   getEntries(date: string): Promise<JournalEntry[]>;
   saveEntry(entry: JournalEntry): Promise<void>;
-  restoreEntry(entry: JournalEntry): Promise<void>;
   deleteEntry(id: string, date: string): Promise<void>;
+  restoreEntry(entry: JournalEntry): Promise<void>;
+  deleteDay(date: string): Promise<void>;
+  getDay(date: string): Promise<JournalDay | null>;
+  getAllDays(): Promise<JournalDay[]>;
 }
 ```
 
@@ -319,7 +325,7 @@ interface PendingDeletion {
 ---
 
 #### 6. **Export Reminders**
-**Problem:** Users might lose data (localStorage only)  
+**Problem:** Guest journals live only in localStorage  
 **Solution:**
 - "Export your journal" nudge after 7 days
 - Auto-suggest backup monthly
@@ -443,8 +449,8 @@ git commit -m "feat: add undo delete for journal entries
 ### Performance Considerations
 
 **1. Debouncing:**
-- Auto-save: 500ms debounce
-- Prevents excessive localStorage writes
+- Auto-save: write when an hour loses focus
+- Avoids saving unchanged content
 
 **2. Memoization:**
 - Use `React.useCallback` for event handlers
@@ -550,11 +556,8 @@ addToast({
 **Path:** `src/hooks/use-hour-notes.ts`  
 **Purpose:** Per-hour note logic  
 **Returns:**
-- `content` - Current content
-- `handleChange(value)` - On text change
-- `handleBlur()` - On blur (triggers save)
-- `isSaving` - Save in progress
-- `saveFailed` - Last save failed
+- `initialContent` - Content loaded for the hour
+- `handleBlur(value)` - Saves when the hour loses focus
 
 ---
 
@@ -576,10 +579,13 @@ git clone https://github.com/swidaryanto/ilo.git
 cd ilo
 
 # Install dependencies
-bun install
+npm install
+
+# Run unit tests
+npm test
 
 # Run dev server
-bun run dev
+npm run dev
 
 # Open browser
 open http://localhost:3000

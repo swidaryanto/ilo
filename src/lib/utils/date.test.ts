@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { formatDate, isJournalDate, parseLocalDate } from "./date.ts";
+import {
+  formatDate,
+  formatDateDisplay,
+  formatDateShortDisplay,
+  formatHour,
+  isJournalDate,
+  parseLocalDate,
+} from "./date.ts";
 import { calculateCurrentStreak } from "./streak.ts";
 
 describe("formatDate", () => {
@@ -26,6 +33,26 @@ describe("parseLocalDate", () => {
     assert.equal(parsed.getMonth(), 11);
     assert.equal(parsed.getDate(), 20);
     assert.equal(formatDate(parsed), "2026-12-20");
+  });
+});
+
+describe("formatDateDisplay", () => {
+  test("formats a journal date as a long local weekday string", () => {
+    assert.equal(formatDateDisplay("2026-12-20"), "Sunday, December 20, 2026");
+  });
+});
+
+describe("formatDateShortDisplay", () => {
+  test("formats a journal date as a short local weekday string", () => {
+    assert.equal(formatDateShortDisplay("2026-12-20"), "Sun, Dec 20");
+  });
+});
+
+describe("formatHour", () => {
+  test("pads hours as HH:00 labels", () => {
+    assert.equal(formatHour(0), "00:00");
+    assert.equal(formatHour(9), "09:00");
+    assert.equal(formatHour(23), "23:00");
   });
 });
 
@@ -79,5 +106,53 @@ describe("calculateCurrentStreak", () => {
 
   test("returns 0 for an empty history", () => {
     assert.equal(calculateCurrentStreak([], "2026-12-20"), 0);
+  });
+
+  test("counts a streak from unsorted dates", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-12-20", "2026-12-18", "2026-12-19"],
+        "2026-12-20"
+      ),
+      3
+    );
+  });
+
+  test("does not inflate a streak when dates are duplicated", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-12-19", "2026-12-20", "2026-12-20"],
+        "2026-12-20"
+      ),
+      2
+    );
+  });
+
+  test("counts a streak across a month boundary", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-01-30", "2026-01-31", "2026-02-01"],
+        "2026-02-01"
+      ),
+      3
+    );
+  });
+
+  test("returns 1 when only today has an entry", () => {
+    assert.equal(calculateCurrentStreak(["2026-12-20"], "2026-12-20"), 1);
+  });
+
+  test("returns 0 when today is not a real calendar date", () => {
+    assert.equal(calculateCurrentStreak(["2026-03-03"], "2026-02-31"), 0);
+  });
+
+  test("ignores impossible dates in the entry history", () => {
+    assert.equal(
+      calculateCurrentStreak(
+        ["2026-02-31", "2026-12-19", "2026-12-20"],
+        "2026-12-20"
+      ),
+      2
+    );
   });
 });

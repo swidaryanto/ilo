@@ -5,6 +5,7 @@ import type { JournalEntry, Mood } from "@/lib/types/journal";
 import { getRequiredSession } from "@/lib/auth/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isJournalDate } from "@/lib/utils/date";
+import { parseJournalEntryInput } from "@/lib/utils/validation";
 
 type RouteContext = { params: Promise<{ date: string }> };
 
@@ -68,11 +69,24 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
     const session = await getRequiredSession();
     const { date } = await params;
     if (!isJournalDate(date)) return invalidDateResponse();
-    const entry = (await req.json()) as JournalEntry;
+
+    let payload: unknown;
+    try {
+      payload = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+
+    const entry = parseJournalEntryInput(payload, date);
+    if (!entry) {
+      return NextResponse.json({ error: "Invalid entry" }, { status: 400 });
+    }
+
     const db = createServerSupabaseClient();
-    const updatedAt = Number.isNaN(Date.parse(entry.updatedAt))
-      ? new Date().toISOString()
-      : entry.updatedAt;
+    const updatedAt =
+      entry.updatedAt && !Number.isNaN(Date.parse(entry.updatedAt))
+        ? entry.updatedAt
+        : new Date().toISOString();
 
     const { data: existing, error: readError } = await db
       .from("journal_entries")

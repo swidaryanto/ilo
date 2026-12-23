@@ -1,10 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import type { TrashItem } from "@/lib/storage/trash-storage";
-import type { JournalDay, JournalEntry, Mood } from "@/lib/types/journal";
+import type { JournalEntry, Mood } from "@/lib/types/journal";
 
 import { getRequiredSession } from "@/lib/auth/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  parseTrashAddInput,
+  parseTrashDeleteInput,
+} from "@/lib/utils/validation";
 
 type TrashRow = {
   id: string;
@@ -56,24 +60,35 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const session = await getRequiredSession();
-    const body = (await req.json()) as { action: "add"; day: JournalDay };
-    const db = createServerSupabaseClient();
-
-    if (body.action === "add") {
-      const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 30);
-
-      const { error } = await db.from("journal_trash").upsert(
-        {
-          user_id: session.user.id,
-          date: body.day.date,
-          entries_json: body.day.entries,
-          expires_at: expiresAt.toISOString(),
-        },
-        { onConflict: "user_id,date" }
-      );
-      if (error) throw error;
+    let payload: unknown;
+    try {
+      payload = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     }
+
+    const body = parseTrashAddInput(payload);
+    if (!body) {
+      return NextResponse.json(
+        { error: "Invalid trash payload" },
+        { status: 400 }
+      );
+    }
+
+    const db = createServerSupabaseClient();
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 30);
+
+    const { error } = await db.from("journal_trash").upsert(
+      {
+        user_id: session.user.id,
+        date: body.day.date,
+        entries_json: body.day.entries,
+        expires_at: expiresAt.toISOString(),
+      },
+      { onConflict: "user_id,date" }
+    );
+    if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (err) {
@@ -88,10 +103,21 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   try {
     const session = await getRequiredSession();
-    const body = (await req.json()) as {
-      action: "restore" | "permanentDelete" | "emptyTrash";
-      date?: string;
-    };
+    let payload: unknown;
+    try {
+      payload = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+
+    const body = parseTrashDeleteInput(payload);
+    if (!body) {
+      return NextResponse.json(
+        { error: "Invalid trash payload" },
+        { status: 400 }
+      );
+    }
+
     const db = createServerSupabaseClient();
 
     if (body.action === "emptyTrash") {
@@ -100,7 +126,7 @@ export async function DELETE(req: NextRequest) {
         .delete()
         .eq("user_id", session.user.id);
       if (error) throw error;
-    } else if (body.date) {
+    } else {
       if (body.action === "restore") {
         const { data, error: fetchErr } = await db
           .from("journal_trash")

@@ -9,7 +9,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useStorage } from "@/hooks/use-storage";
-import { formatDate, formatDateDisplay } from "@/lib/utils/date";
+import {
+  buildJournalJsonExport,
+  buildJournalTextExport,
+  journalExportFilename,
+} from "@/lib/utils/export";
 
 type ExportFormat = "txt" | "json";
 
@@ -39,57 +43,22 @@ export function ExportButton() {
     }
 
     const exportedAt = new Date();
-    const exportDate = formatDate(exportedAt);
 
     if (format === "json") {
-      const content = JSON.stringify(
-        {
-          app: "ilo",
-          version: 1,
-          exportedAt: exportedAt.toISOString(),
-          days: allDays,
-        },
-        null,
-        2
-      );
-
       downloadFile(
-        content,
-        `ilo-journal-${exportDate}.json`,
+        buildJournalJsonExport(allDays, exportedAt),
+        journalExportFilename(exportedAt, "json"),
         "application/json"
       );
       setOpen(false);
       return;
     }
 
-    let content = "ilo Journal Export\n";
-    content += `Generated on: ${exportedAt.toLocaleDateString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    })}\n\n`;
-
-    allDays.forEach((day) => {
-      const entriesWithContent = day.entries.filter(
-        (entry) => entry.content.trim().length > 0
-      );
-
-      if (entriesWithContent.length > 0) {
-        content += "--------------------------------------------------\n";
-        content += `${formatDateDisplay(day.date)}\n`;
-        content += "--------------------------------------------------\n";
-
-        entriesWithContent.forEach((entry) => {
-          const hour = entry.hour.toString().padStart(2, "0") + ":00";
-          content += `${hour} - ${entry.content}\n`;
-        });
-
-        content += "\n";
-      }
-    });
-
-    downloadFile(content, `ilo-journal-${exportDate}.txt`, "text/plain");
+    downloadFile(
+      buildJournalTextExport(allDays, exportedAt),
+      journalExportFilename(exportedAt, "txt"),
+      "text/plain"
+    );
     setOpen(false);
   };
 
