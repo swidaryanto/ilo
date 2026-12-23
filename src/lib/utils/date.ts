@@ -1,3 +1,5 @@
+const JOURNAL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export function formatDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -12,6 +14,19 @@ export function formatDate(date: Date): string {
  */
 export function parseLocalDate(dateString: string): Date {
   return new Date(`${dateString}T00:00:00`);
+}
+
+/**
+ * Return true when `dateString` is a real local calendar day in YYYY-MM-DD form.
+ * Impossible dates such as 2026-02-31 overflow in `Date` and fail the round-trip.
+ */
+export function isJournalDate(dateString: string): boolean {
+  if (!JOURNAL_DATE_PATTERN.test(dateString)) {
+    return false;
+  }
+
+  const parsed = parseLocalDate(dateString);
+  return !Number.isNaN(parsed.getTime()) && formatDate(parsed) === dateString;
 }
 
 export function formatDateDisplay(dateString: string): string {
