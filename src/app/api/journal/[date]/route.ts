@@ -4,6 +4,7 @@ import type { JournalEntry, Mood } from "@/lib/types/journal";
 
 import { getRequiredSession } from "@/lib/auth/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isJournalDate } from "@/lib/utils/date";
 
 type RouteContext = { params: Promise<{ date: string }> };
 
@@ -29,10 +30,15 @@ function rowToEntry(row: EntryRow): JournalEntry {
   };
 }
 
+function invalidDateResponse() {
+  return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+}
+
 export async function GET(_req: NextRequest, { params }: RouteContext) {
   try {
     const session = await getRequiredSession();
     const { date } = await params;
+    if (!isJournalDate(date)) return invalidDateResponse();
     const db = createServerSupabaseClient();
 
     const { data, error } = await db
@@ -61,6 +67,7 @@ export async function POST(req: NextRequest, { params }: RouteContext) {
   try {
     const session = await getRequiredSession();
     const { date } = await params;
+    if (!isJournalDate(date)) return invalidDateResponse();
     const entry = (await req.json()) as JournalEntry;
     const db = createServerSupabaseClient();
     const updatedAt = Number.isNaN(Date.parse(entry.updatedAt))
@@ -120,6 +127,7 @@ export async function DELETE(req: NextRequest, { params }: RouteContext) {
   try {
     const session = await getRequiredSession();
     const { date } = await params;
+    if (!isJournalDate(date)) return invalidDateResponse();
     const db = createServerSupabaseClient();
     const entryId = req.nextUrl.searchParams.get("entryId");
     const requestedDeletedAt = req.nextUrl.searchParams.get("deletedAt");

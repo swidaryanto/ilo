@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { formatDate, parseLocalDate } from "./date.ts";
+import { formatDate, isJournalDate, parseLocalDate } from "./date.ts";
 import { calculateCurrentStreak } from "./streak.ts";
 
 describe("formatDate", () => {
@@ -26,6 +26,26 @@ describe("parseLocalDate", () => {
     assert.equal(parsed.getMonth(), 11);
     assert.equal(parsed.getDate(), 20);
     assert.equal(formatDate(parsed), "2026-12-20");
+  });
+});
+
+describe("isJournalDate", () => {
+  test("accepts real YYYY-MM-DD calendar days", () => {
+    assert.equal(isJournalDate("2026-12-20"), true);
+    assert.equal(isJournalDate("2024-02-29"), true);
+  });
+
+  test("rejects impossible calendar days and malformed values", () => {
+    assert.equal(isJournalDate("2025-02-29"), false);
+    assert.equal(isJournalDate("2026-02-31"), false);
+    assert.equal(isJournalDate("2026-04-31"), false);
+    assert.equal(isJournalDate("2026-13-01"), false);
+    assert.equal(isJournalDate("2026-00-10"), false);
+    assert.equal(isJournalDate("2026-12-00"), false);
+    assert.equal(isJournalDate("2026-1-05"), false);
+    assert.equal(isJournalDate("2026-12-20T00:00:00"), false);
+    assert.equal(isJournalDate("trash"), false);
+    assert.equal(isJournalDate(""), false);
   });
 });
 
