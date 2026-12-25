@@ -6,10 +6,7 @@ import type { JournalEntry, Mood } from "@/lib/types/journal";
 
 import { useStorage } from "@/hooks/use-storage";
 import { formatDate } from "@/lib/utils/date";
-
-function generateEntryId(date: string, hour: number): string {
-  return `${date}-${hour}`;
-}
+import { buildJournalEntry } from "@/lib/utils/journal";
 
 export interface SaveError {
   hour: number;
@@ -77,19 +74,19 @@ export function useJournal(
   const saveEntry = useCallback(
     async (hour: number, content: string, mood?: Mood): Promise<boolean> => {
       const now = new Date().toISOString();
-      const entryId = generateEntryId(selectedDate, hour);
+      const existingEntry = entries.find(
+        (e) => e.id === `${selectedDate}-${hour}`
+      );
 
-      const existingEntry = entries.find((e) => e.id === entryId);
-
-      const entry: JournalEntry = {
-        id: entryId,
+      const entry = buildJournalEntry({
         date: selectedDate,
         hour,
         content,
         mood,
-        createdAt: existingEntry?.createdAt || now,
-        updatedAt: now,
-      };
+        existing: existingEntry,
+        now,
+      });
+      const entryId = entry.id;
 
       try {
         await storage.saveEntry(entry);

@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 
 import type { JournalDay, JournalEntry } from "../types/journal.ts";
 
-import { getDayPreview } from "./journal.ts";
+import { buildJournalEntry, getDayPreview } from "./journal.ts";
 
 function entry(
   overrides: Partial<JournalEntry> & Pick<JournalEntry, "hour" | "content">
@@ -56,5 +56,76 @@ describe("getDayPreview", () => {
       text: "Felt good",
       mood: "happy",
     });
+  });
+});
+
+describe("buildJournalEntry", () => {
+  const now = "2026-12-20T18:00:00.000Z";
+
+  test("creates a new hour entry without a mood", () => {
+    assert.deepEqual(
+      buildJournalEntry({
+        date: "2026-12-20",
+        hour: 9,
+        content: "Morning note",
+        now,
+      }),
+      {
+        id: "2026-12-20-9",
+        date: "2026-12-20",
+        hour: 9,
+        content: "Morning note",
+        mood: undefined,
+        createdAt: now,
+        updatedAt: now,
+      }
+    );
+  });
+
+  test("keeps the stored mood when a content save omits mood", () => {
+    const existing = entry({
+      hour: 9,
+      content: "Morning note",
+      mood: "calm",
+    });
+
+    assert.deepEqual(
+      buildJournalEntry({
+        date: "2026-12-20",
+        hour: 9,
+        content: "Updated morning note",
+        existing,
+        now,
+      }),
+      {
+        id: "2026-12-20-9",
+        date: "2026-12-20",
+        hour: 9,
+        content: "Updated morning note",
+        mood: "calm",
+        createdAt: existing.createdAt,
+        updatedAt: now,
+      }
+    );
+  });
+
+  test("replaces the stored mood when a save includes a mood", () => {
+    const existing = entry({
+      hour: 9,
+      content: "Morning note",
+      mood: "calm",
+    });
+
+    assert.equal(
+      buildJournalEntry({
+        date: "2026-12-20",
+        hour: 9,
+        content: "Morning note",
+        mood: "happy",
+        existing,
+        now,
+      }).mood,
+      "happy"
+    );
   });
 });
