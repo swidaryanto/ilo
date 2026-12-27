@@ -1,5 +1,10 @@
 import type { JournalDay, JournalEntry } from "@/lib/types/journal";
 
+import {
+  dedupeTrashItemsByDate,
+  replaceTrashItemForDate,
+} from "@/lib/utils/trash";
+
 import type { TrashStorageInterface } from "./trash-storage-interface";
 
 const TRASH_KEY = "journal:trash";
@@ -31,9 +36,16 @@ export class TrashStorage implements TrashStorageInterface {
       const data = localStorage.getItem(TRASH_KEY);
       if (!data) return [];
 
-      const items: TrashItem[] = JSON.parse(data);
-      // Filter out expired items
-      const validItems = items.filter((item) => !isExpired(item));
+      const parsed: unknown = JSON.parse(data);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      const items = parsed as TrashItem[];
+      // Filter out expired items and keep one snapshot per date
+      const validItems = dedupeTrashItemsByDate(
+        items.filter((item) => !isExpired(item))
+      );
 
       // Persist the cleanup
       if (validItems.length !== items.length) {
@@ -58,8 +70,7 @@ export class TrashStorage implements TrashStorageInterface {
       expiresAt: getExpiryDate(),
     };
 
-    items.unshift(newItem); // Add to top
-    await this.saveTrashItems(items);
+    await this.saveTrashItems(replaceTrashItemForDate(items, newItem));
   }
 
   async restoreFromTrash(date: string): Promise<JournalDay | null> {
