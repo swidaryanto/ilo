@@ -28,7 +28,7 @@
 - Focus on the present moment
 - Mobile-first design
 
-**Live URL:** https://ilo-2heifeh5d-swidaryantos-projects.vercel.app  
+**Live URL:** https://ilojournal.vercel.app  
 **Repository:** https://github.com/swidaryanto/ilo
 
 ---
