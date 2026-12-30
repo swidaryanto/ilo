@@ -1,0 +1,18 @@
+AGENTS.md
+  h_fb0c6fe8414d81 24
+CLAUDE.md
+  h_fb0c6fe8414d81 24
+DEVELOPMENT.md
+  h_fb0c6fe8414d81 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "314d11550de9e68d4fc4ccc10718d1448a5dc3e4",
+  "prompts": {},
+  "humans": {
+    "h_fb0c6fe8414d81": {
+      "author": "septianwidar <septian@hypefast.id>"
+    }
+  }
+}
