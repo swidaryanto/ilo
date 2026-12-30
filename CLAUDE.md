@@ -21,7 +21,7 @@ npm test         # Run unit tests
 
 **Ilo** is a minimal, mobile-first time-based journal app. Notes are organized by hour (0–23) for each day. The design philosophy is calm, intentional, and premium — no clutter, no distractions.
 
-**Live:** `https://ilo-2heifeh5d-swidaryantos-projects.vercel.app`
+**Live:** `https://ilojournal.vercel.app`
 **Repo:** `github.com/swidaryanto/ilo`
 **Stack:** Next.js 16 · React 19 · Tailwind CSS 4 · TypeScript · localStorage + Supabase
 
