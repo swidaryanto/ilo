@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "format": "oxfmt",
     "check": "oxlint && oxfmt",
-    "test": "TZ=America/Los_Angeles node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test src/lib/utils/*.test.ts"
+    "test": "TZ=America/Los_Angeles node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test src/lib/utils/*.test.ts src/lib/storage/*.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",
