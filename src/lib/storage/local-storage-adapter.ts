@@ -1,8 +1,8 @@
 import type { JournalEntry, JournalDay } from "@/lib/types/journal";
 
-import { getJournalDateFromStorageKey } from "@/lib/utils/storage-keys";
-
 import type { JournalStorage } from "./journal-storage";
+
+import { getJournalDateFromStorageKey } from "../utils/storage-keys.ts";
 
 const STORAGE_PREFIX = "journal:";
 
@@ -39,7 +39,11 @@ function isLocalStorageQuotaExceeded(error: unknown): boolean {
 }
 
 export class LocalStorageAdapter implements JournalStorage {
-  constructor(private readonly storagePrefix = STORAGE_PREFIX) {}
+  private readonly storagePrefix: string;
+
+  constructor(storagePrefix = STORAGE_PREFIX) {
+    this.storagePrefix = storagePrefix;
+  }
 
   private getStorageKey(date: string): string {
     return `${this.storagePrefix}${date}`;
