@@ -1,11 +1,11 @@
 import type { JournalDay, JournalEntry } from "@/lib/types/journal";
 
+import type { TrashStorageInterface } from "./trash-storage-interface";
+
 import {
   dedupeTrashItemsByDate,
   replaceTrashItemForDate,
-} from "@/lib/utils/trash";
-
-import type { TrashStorageInterface } from "./trash-storage-interface";
+} from "../utils/trash.ts";
 
 const TRASH_KEY = "journal:trash";
 const TRASH_EXPIRY_DAYS = 30;
@@ -128,9 +128,18 @@ export class TrashStorage implements TrashStorageInterface {
 
     const key = `journal:${entry.date}`;
     const existingData = localStorage.getItem(key);
-    const existingEntries: JournalEntry[] = existingData
-      ? JSON.parse(existingData)
-      : [];
+    let existingEntries: JournalEntry[] = [];
+
+    if (existingData) {
+      try {
+        const parsed: unknown = JSON.parse(existingData);
+        if (Array.isArray(parsed)) {
+          existingEntries = parsed as JournalEntry[];
+        }
+      } catch {
+        existingEntries = [];
+      }
+    }
 
     const exists = existingEntries.some((e) => e.id === entry.id);
     if (!exists) {
